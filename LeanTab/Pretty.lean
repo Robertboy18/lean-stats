@@ -12,9 +12,9 @@ def prettyPrint (t : Table) (maxRows : Nat := 20) : String :=
   let widths := names.mapIdx fun j name =>
     let colW := rows.foldl (fun acc r => max acc ((r[j]?).getD "").length) name.length
     colW
-  let pad (s : String) (w : Nat) : String := s ++ String.mk (List.replicate (w - s.length) ' ')
+  let pad (s : String) (w : Nat) : String := s ++ String.ofList (List.replicate (w - s.length) ' ')
   let headerLine := " | ".intercalate (List.zipWith pad names widths)
-  let sepLine := "-+-".intercalate (widths.map fun w => String.mk (List.replicate w '-'))
+  let sepLine := "-+-".intercalate (widths.map fun w => String.ofList (List.replicate w '-'))
   let dataLines := rows.map fun r =>
     " | ".intercalate (List.zipWith pad r widths)
   "\n".intercalate (headerLine :: sepLine :: dataLines)
@@ -36,8 +36,8 @@ private def sparklineStr (vals : Array Float) : String :=
     let maxBin := bins.foldl max 1
     let chars := bins.map fun cnt =>
       let level := if maxBin == 0 then 0 else (cnt * 7) / maxBin
-      blocks.get ⟨level * 3⟩  -- UTF-8: each block char is 3 bytes
-    String.mk chars.toList
+      String.Pos.Raw.get blocks ⟨level * 3⟩  -- UTF-8: each block char is 3 bytes
+    String.ofList chars.toList
 
 private def columnSummary (col : Column) : String :=
   -- Check if column is numeric
@@ -71,10 +71,10 @@ def prettyPrintEnhanced (t : Table) (maxRows : Nat := 20) : String :=
     let colW := rows.foldl (fun acc r => max acc ((r[j]?).getD "").length) name.length
     let sumW := (summaries[j]?).getD "" |>.length
     max colW sumW
-  let pad (s : String) (w : Nat) : String := s ++ String.mk (List.replicate (w - s.length) ' ')
+  let pad (s : String) (w : Nat) : String := s ++ String.ofList (List.replicate (w - s.length) ' ')
   let headerLine := " | ".intercalate (List.zipWith pad names widths)
   let summaryLine := " | ".intercalate (List.zipWith pad summaries widths)
-  let sepLine := "-+-".intercalate (widths.map fun w => String.mk (List.replicate w '-'))
+  let sepLine := "-+-".intercalate (widths.map fun w => String.ofList (List.replicate w '-'))
   let dataLines := rows.map fun r =>
     " | ".intercalate (List.zipWith pad r widths)
   let naCount := countNAs t

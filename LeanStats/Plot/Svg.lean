@@ -9,11 +9,7 @@ range), often embedded in HTML reports. A simple inductive `Svg`
 type with a `render : Svg → String` is the right shape for that
 use case.
 
-The `Svg.render` function is `partial def` because it recurses on
-`Svg.group children`. The recursion structurally decreases on the
-list of children; we could prove termination, but a manifest claim
-backed by `native_decide` on a curated corpus is enough for now.
-See `Manifests/Plot.lean`.
+`Svg.render` is total. Groups recurse through their finite child list.
 -/
 -- Manifest claims: LeanStats/Manifests/Plot.lean
 
@@ -42,20 +38,28 @@ inductive Svg where
   | group (children : List Svg) (attrs : List Attr)
   deriving Repr
 
-partial def Svg.render : Svg → String
-  | .circle cx cy r attrs =>
+mutual
+def Svg.render : Svg → String
+  | circle cx cy r attrs =>
     s!"<circle cx='{cx}' cy='{cy}' r='{r}'{renderAttrs attrs}/>"
-  | .rect x y w h attrs =>
+  | rect x y w h attrs =>
     s!"<rect x='{x}' y='{y}' width='{w}' height='{h}'{renderAttrs attrs}/>"
-  | .line x1 y1 x2 y2 attrs =>
+  | line x1 y1 x2 y2 attrs =>
     s!"<line x1='{x1}' y1='{y1}' x2='{x2}' y2='{y2}'{renderAttrs attrs}/>"
-  | .text x y content attrs =>
+  | text x y content attrs =>
     s!"<text x='{x}' y='{y}'{renderAttrs attrs}>{content}</text>"
-  | .path d attrs =>
+  | path d attrs =>
     s!"<path d='{d}'{renderAttrs attrs}/>"
-  | .group children attrs =>
-    let inner := String.join (children.map (fun c => "\n" ++ c.render))
+  | group children attrs =>
+    let inner := Svg.renderChildren children
     s!"<g{renderAttrs attrs}>{inner}\n</g>"
+termination_by svg => sizeOf svg
+
+private def Svg.renderChildren : List Svg → String
+  | [] => ""
+  | child :: rest => "\n" ++ child.render ++ Svg.renderChildren rest
+termination_by children => sizeOf children
+end
 
 def svgDoc (width height : Float) (content : Svg) : String :=
   s!"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {width} {height}' width='{width}' height='{height}'>\n{content.render}\n</svg>"

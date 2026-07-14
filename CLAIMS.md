@@ -1,63 +1,55 @@
 # Claims
 
-Human-readable index of every formal claim in lean-stats. Source of
-truth is `LeanStats/Manifests/<topic>.lean`; this is the dashboard.
+Human-readable index for the lean-stats trust surface. Source of truth is the
+Lean code under `LeanStats/Manifests`, `LeanTab/Manifests`, and the headline
+`LeanStats/Manifest.lean`.
 
-## Status snapshot
+## Status Snapshot
 
-  Library status: **Initial extraction** (2026-05-17). Functions
-  ported from l3m's `L3m/{Plot,Stats,Report}` directories; manifest
-  skeleton in place; **most claims are UnprovenConjecture
-  placeholders** — the formal claims haven't been written yet.
+- `ProvenTheorem`: 110
+- `UnitTest`: 56
+- `ConformanceFixture`: 1
+- `TestedConjecture`: 0
+- `UnprovenConjecture`: 0
+- `Sketch`: 0
+- `ManifestAxiom`: 0
+- Source `sorry` under `LeanStats`/`LeanTab`: 0
+- Source `partial def` under `LeanStats`/`LeanTab`: 0
 
-  Lines of Lean: ~440 (across 11 source files + 5 manifest files)
-  ProvenTheorem count: **0**
-  TestedConjecture count: **0**
-  FailingConjecture count: **0**
-  UnprovenConjecture count: **~15** (placeholders)
+Concrete Float outputs are stated with bit-level equality helpers. Unsupported
+universal Float claims, such as correlation bounds over arbitrary `Float`, are
+not present as theorem-shaped obligations.
 
-  Next work: write actual formal claims (mostly `decide` /
-  `native_decide` on small fixtures) and promote.
+## Headline Claims
 
-## Headline (`LeanStats/Manifest.lean`)
+| Area | Evidence | Notes |
+| --- | --- | --- |
+| Degenerate statistics inputs | `UnitTest` | Empty/singleton/mismatched fixtures return documented defaults. |
+| Descriptive statistics fixtures | `UnitTest`, `ProvenTheorem` | Mean, variance, quantile, median, and summary-size claims. |
+| Regression fixtures | `UnitTest`, `ProvenTheorem` | Degenerate inputs return `none`; concrete slope/intercept/R2 fixtures use bit equality. |
+| T-tests | `UnitTest`, `ProvenTheorem` | Degenerate fixtures and sign checks for known samples. |
+| Transforms | `UnitTest` | Log/sqrt/reciprocal edge fixtures and simple transform outputs. |
+| Plot/report structure | `ProvenTheorem`, `UnitTest` | SVG prefix, scale fixtures, report strings, interactive data-id structure. |
+| Table operations | `ProvenTheorem`, `UnitTest` | Filter/select/mutate/joins/windows/missing-data fixtures. |
+| External reference behavior | `ConformanceFixture` | VIF regression fixture against R; useful evidence, not a universal theorem. |
 
-| Claim | Evidence | Statement |
-|-------|----------|-----------|
-| `pure_no_io` | ○ | All functions are pure (no IO type in signatures). Check via audit-grep. |
-| `functions_are_total` | ○ | Every public function returns a value for every well-typed input. |
-| `descriptive_identities` | ○ | Mean is centroid; variance non-negative; etc. See `Manifests/Descriptive`. |
-| `regression_least_squares` | ○ | OLS returns the slope minimizing sum of squared residuals. |
-| `svg_well_formed` | ○ | Plot output is a valid SVG string. |
+## Non-Claims
 
-## Per-axis manifests
+- No universal theorem over arbitrary `Float` values unless finite/no-NaN
+  hypotheses and rounding behavior are explicit.
+- No HTML/SVG escaping guarantee yet.
+- No visual correctness or browser JavaScript execution theorem.
+- No statistical-consulting theorem about which test is appropriate.
+- No p-value/CDF implementation claim for t-tests.
+- No source `partial def` remains under `LeanStats` or `LeanTab`.
 
-  - `LeanStats.Manifests.Descriptive` — mean/variance/median identities
-  - `LeanStats.Manifests.Regression` — degenerate-input behavior; OLS
-    optimality (TODO)
-  - `LeanStats.Manifests.Plot` — SVG well-formedness; scale monotonicity;
-    KNOWN GAP: attribute-value escaping
-  - `LeanStats.Manifests.Report` — HTML document structure; KNOWN GAP:
-    HTML escaping
+## Audit Commands
 
-## What we do NOT claim
+```bash
+rg "\\bsorry\\b|TestedConjecture|UnprovenConjecture|Sketch|ManifestAxiom|\\baxiom\\b" \
+  LeanStats LeanTab -g '*.lean' --hidden --no-messages
 
-  - **Numerical precision beyond Float**: IEEE 754 binary64 only.
-  - **Statistical-consultant judgment**: we provide implementations,
-    not advice on which test to use.
-  - **CDF / p-value tables**: t-tests return statistics; consumers
-    look up p-values.
-  - **HTML/SVG escaping**: known gap; consumers sanitize.
-  - **Sampling, Bayesian, GLM, time-series, ML**: not in scope.
-
-## Lifecycle
-
-  1. Initial extraction (this).
-  2. Write actual claims (replace `True`-shaped placeholders with
-     real propositions, `decide` / `native_decide` proofs where
-     possible).
-  3. Add testable claims via `registerTestResults` for empirical
-     properties (correlation bounds, OLS residual orthogonality on
-     a corpus of synthetic data).
-  4. Add the missing escaping pass + claim about no script-tag
-     survival.
-  5. Wire as l3m tools (in l3m's repo, not here).
+lake build LeanStats
+lake build LeanTab
+git diff --check
+```

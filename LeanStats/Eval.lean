@@ -39,16 +39,34 @@ private def peek (s : ParseState) : Option Char :=
 private def advance (s : ParseState) : ParseState :=
   { s with pos := String.Pos.Raw.next s.input s.pos }
 
-private partial def skipWs (s : ParseState) : ParseState :=
-  match peek s with
-  | some ' ' | some '\t' | some '\n' | some '\r' => skipWs (advance s)
-  | _ => s
+private def remainingFuel (s : ParseState) : Nat :=
+  s.input.length - s.pos.byteIdx + 1
+
+private def skipWsFuel : Nat → ParseState → ParseState
+  | 0, s => s
+  | fuel + 1, s =>
+    match peek s with
+    | some ' ' | some '\t' | some '\n' | some '\r' => skipWsFuel fuel (advance s)
+    | _ => s
+
+private def skipWs (s : ParseState) : ParseState :=
+  skipWsFuel (remainingFuel s) s
 
 private def isDigit (c : Char) : Bool := c >= '0' && c <= '9'
 private def isIdent (c : Char) : Bool :=
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '.' || isDigit c
 
-private partial def parseNumber (s : ParseState) : Except String (Value × ParseState) :=
+private def consumeDigitsFuel : Nat → ParseState → ParseState
+  | 0, s => s
+  | fuel + 1, s =>
+    match peek s with
+    | some c => if isDigit c then consumeDigitsFuel fuel (advance s) else s
+    | none => s
+
+private def consumeDigits (s : ParseState) : ParseState :=
+  consumeDigitsFuel (remainingFuel s) s
+
+private def parseNumber (s : ParseState) : Except String (Value × ParseState) :=
   let start := s.pos
   let s := match peek s with | some '-' => advance s | _ => s
   let s := consumeDigits s
@@ -60,10 +78,6 @@ private partial def parseNumber (s : ParseState) : Except String (Value × Parse
     let numStr := String.Pos.Raw.extract s.input start s.pos
     .ok (.num (parseFloat numStr), s)
 where
-  consumeDigits (s : ParseState) : ParseState :=
-    match peek s with
-    | some c => if isDigit c then consumeDigits (advance s) else s
-    | none => s
   parseFloat (s : String) : Float :=
     let neg := s.startsWith "-"
     let s := if neg then (s.drop 1).toString else s
@@ -146,11 +160,13 @@ private def dispatchFn (name : String) (args : Array Value) : Except String Valu
 -- § Parser
 -- ════════════════════════════════════════════════════════════
 
-private partial def parseExprAt (s : ParseState) : Except String (Value × ParseState) :=
+private def parseExprAtFuel : Nat → ParseState → Except String (Value × ParseState)
+  | 0, s => .error s!"parser fuel exhausted at {s.pos.byteIdx}"
+  | fuel + 1, s =>
   let s := skipWs s
   match peek s with
   | none => .error "unexpected end of input"
-  | some '[' => parseArray (advance s)
+  | some '[' => parseArray fuel (advance s)
   | some '"' => parseString (advance s)
   | some c =>
     if isDigit c || (c == '-') then parseNumber s
@@ -158,68 +174,87 @@ private partial def parseExprAt (s : ParseState) : Except String (Value × Parse
       let (name, s) := collectIdent s
       let s := skipWs s
       match peek s with
-      | some '(' => parseCall name (advance s)
+      | some '(' => parseCall fuel name (advance s)
       | _ => .error s!"bare identifier '{name}' — did you mean {name}(...)?"
     else .error s!"unexpected '{c}' at {s.pos.byteIdx}"
 where
   collectIdent (s : ParseState) : String × ParseState :=
     let start := s.pos
-    let rec go (s : ParseState) : ParseState :=
+    let rec go : Nat → ParseState → ParseState
+      | 0, s => s
+      | fuel + 1, s =>
       match peek s with
-      | some c => if isIdent c then go (advance s) else s
+      | some c => if isIdent c then go fuel (advance s) else s
       | none => s
-    let s' := go s
+    let s' := go (remainingFuel s) s
     (String.Pos.Raw.extract s.input start s'.pos, s')
-  parseArray (s : ParseState) : Except String (Value × ParseState) :=
+  parseArray : Nat → ParseState → Except String (Value × ParseState)
+  | 0, s => .error s!"parser fuel exhausted in array at {s.pos.byteIdx}"
+  | fuel + 1, s =>
     let s := skipWs s
     match peek s with
     | some ']' => .ok (.arr #[], advance s)
     | _ => do
-      let (first, s) ← parseExprAt s
-      collectMore #[first] s
-  collectMore (acc : Array Value) (s : ParseState) : Except String (Value × ParseState) :=
+      let (first, s) ← parseExprAtFuel fuel s
+      collectMore fuel #[first] s
+  collectMore : Nat → Array Value → ParseState → Except String (Value × ParseState)
+  | 0, _, s => .error s!"parser fuel exhausted in array tail at {s.pos.byteIdx}"
+  | fuel + 1, acc, s =>
     let s := skipWs s
     match peek s with
     | some ']' => .ok (.arr acc, advance s)
-    | some ',' => do let (v, s) ← parseExprAt (skipWs (advance s)); collectMore (acc.push v) s
+    | some ',' => do let (v, s) ← parseExprAtFuel fuel (skipWs (advance s)); collectMore fuel (acc.push v) s
     | _ => .error s!"expected ',' or ']' at {s.pos.byteIdx}"
-  parseCall (name : String) (s : ParseState) : Except String (Value × ParseState) :=
+  parseCall : Nat → String → ParseState → Except String (Value × ParseState)
+  | 0, _, s => .error s!"parser fuel exhausted in call at {s.pos.byteIdx}"
+  | fuel + 1, name, s =>
     let s := skipWs s
     match peek s with
     | some ')' => dispatch name #[] (advance s)
     | _ => do
-      let (first, s) ← parseExprAt s
-      collectArgs name #[first] s
-  collectArgs (name : String) (acc : Array Value) (s : ParseState) : Except String (Value × ParseState) :=
+      let (first, s) ← parseExprAtFuel fuel s
+      collectArgs fuel name #[first] s
+  collectArgs : Nat → String → Array Value → ParseState → Except String (Value × ParseState)
+  | 0, _, _, s => .error s!"parser fuel exhausted in call arguments at {s.pos.byteIdx}"
+  | fuel + 1, name, acc, s =>
     let s := skipWs s
     match peek s with
     | some ')' => dispatch name acc (advance s)
-    | some ',' => do let (v, s) ← parseExprAt (skipWs (advance s)); collectArgs name (acc.push v) s
+    | some ',' => do let (v, s) ← parseExprAtFuel fuel (skipWs (advance s)); collectArgs fuel name (acc.push v) s
     | _ => .error s!"expected ',' or ')' at {s.pos.byteIdx}"
   parseString (s : ParseState) : Except String (Value × ParseState) :=
     let start := s.pos
-    let rec go (s : ParseState) : ParseState :=
+    let rec go : Nat → ParseState → ParseState
+      | 0, s => s
+      | fuel + 1, s =>
       match peek s with
       | some '"' => s
-      | some _ => go (advance s)
+      | some _ => go fuel (advance s)
       | none => s
-    let s' := go s
+    let s' := go (remainingFuel s) s
     .ok (.str (String.Pos.Raw.extract s.input start s'.pos), advance s')
   dispatch (name : String) (args : Array Value) (s : ParseState) : Except String (Value × ParseState) :=
     match dispatchFn name args with
     | .ok v => .ok (v, s)
     | .error e => .error e
 
+private def parseExprAt (s : ParseState) : Except String (Value × ParseState) :=
+  parseExprAtFuel (remainingFuel s + 4) s
+
 -- ════════════════════════════════════════════════════════════
 -- § Top-level API
 -- ════════════════════════════════════════════════════════════
 
 /-- Stringify a Value for display. -/
-partial def stringify : Value → String
+def stringify : Value → String
   | .num f => toString f
   | .str s => s
   | .none_ => "none"
   | .arr elems => "[" ++ String.intercalate ", " (elems.toList.map stringify) ++ "]"
+termination_by v => sizeOf v
+decreasing_by
+  rename_i child h
+  exact Nat.lt_trans (Array.sizeOf_lt_of_mem (Array.mem_def.mpr h)) (by simp)
 
 /-- Parse and evaluate a stats expression string. Returns the result as a string
     or an error message. This is the single entry point l3m calls. -/

@@ -38,41 +38,51 @@ open LeanTab
 -- ════════════════════════════════════════════════════════════
 
 -- Ingest / Output
-Signature parseCsv : String → Table
-Signature renderCsv : Table → String
-Signature prettyPrint : Table → optParam Nat 20 → String
+Signature LeanTab.parseCsv : String → Table
+Signature LeanTab.renderCsv : Table → String
+Signature LeanTab.prettyPrint : Table → String
 
 -- Core verbs
-Signature filter : Table → (Array Cell → Bool) → Table
-Signature select : Table → Array String → Table
-Signature mutate : Table → String → (Array Cell → Cell) → Table
-Signature arrange : Table → String → Table
-Signature rename : Table → String → String → Table
-Signature head : Table → optParam Nat 6 → Table
-Signature tail : Table → optParam Nat 6 → Table
-Signature distinct : Table → String → Table
-Signature slice : Table → Nat → Nat → Table
-Signature sampleN : Table → Nat → optParam Nat 42 → Table
+Signature LeanTab.filter : Table → (Array Cell → Bool) → Table
+Signature LeanTab.select : Table → Array String → Table
+Signature LeanTab.mutate : Table → String → (Array Cell → Cell) → Table
+Signature LeanTab.arrange : Table → String → Table
+Signature LeanTab.rename : Table → String → String → Table
+Signature LeanTab.head : Table → Table
+Signature LeanTab.tail : Table → Table
+Signature LeanTab.distinct : Table → String → Table
+Signature LeanTab.slice : Table → Nat → Nat → Table
+Signature LeanTab.sampleN : Table → Nat → Table
 
 -- Joins
-Signature innerJoin : Table → Table → String → Table
-Signature leftJoin : Table → Table → String → Table
-Signature crossJoin : Table → Table → Table
+Signature LeanTab.innerJoin : Table → Table → String → Table
+Signature LeanTab.leftJoin : Table → Table → String → Table
+Signature LeanTab.crossJoin : Table → Table → Table
 
 -- Reshape
-Signature pivotLonger : Table → Array String → optParam String "name" → optParam String "value" → Table
-Signature pivotWider : Table → String → String → Table
+Signature LeanTab.pivotLonger : Table → Array String → Table
+Signature LeanTab.pivotWider : Table → String → String → Table
 
 -- Aggregate
-Signature groupBy : Table → String → Grouped
-Signature count : Table → String → Table
+Signature LeanTab.groupBy : Table → String → Grouped
+Signature LeanTab.count : Table → String → Table
 
 -- Missing data
-Signature dropNa : Table → String → Table
-Signature replaceNa : Table → String → Cell → Table
+Signature LeanTab.dropNa : Table → String → Table
+Signature LeanTab.replaceNa : Table → String → Cell → Table
 
 -- SQL
-Signature Sql.eval : Sql.Query → Sql.Database → Option Table
+Signature LeanTab.Sql.eval : Sql.Query → Sql.Database → Option Table
+
+section
+set_option linter.unusedVariables false
+variable (_prettyPrintExplicit : Table → Nat → String := fun t n => LeanTab.prettyPrint t n)
+variable (_headExplicit : Table → Nat → Table := fun t n => LeanTab.head t n)
+variable (_tailExplicit : Table → Nat → Table := fun t n => LeanTab.tail t n)
+variable (_sampleNExplicit : Table → Nat → Nat → Table := fun t n seed => LeanTab.sampleN t n seed)
+variable (_pivotLongerExplicit : Table → Array String → String → String → Table :=
+  fun t cols namesTo valuesTo => LeanTab.pivotLonger t cols namesTo valuesTo)
+end
 
 -- ════════════════════════════════════════════════════════════
 -- § Trust chain: restated from sub-manifests (transitive search)
@@ -88,7 +98,8 @@ Restate select_star_rows
 Restate where_reduces
 Restate unknown_table
 
-/-- No IO, no mutation. Every function returns a new Table. -/
-Sketch pure_no_mutation
+-- This interface carries type-checked tool signatures and restates selected
+-- structural table claims. Broader purity/audit claims belong in the package
+-- audit modules rather than as informal manifest entries here.
 
 end LeanTab.Interface

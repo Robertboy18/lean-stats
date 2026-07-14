@@ -34,36 +34,50 @@ def daysInMonth (y : Int) (m : Int) : Int :=
 def daysInYear (y : Int) : Int := if isLeapYear y then 366 else 365
 
 /-- Days from 2000-01-01 to start of year y. -/
-private partial def daysToYearFwd (yr : Int) (target : Int) (acc : Int) : Int :=
-  if yr >= target then acc else daysToYearFwd (yr + 1) target (acc + daysInYear yr)
-
-private partial def daysToYearBwd (yr : Int) (target : Int) (acc : Int) : Int :=
-  if yr < target then acc else daysToYearBwd (yr - 1) target (acc - daysInYear yr)
-
 private def daysToYear (y : Int) : Int :=
-  if y >= 2000 then daysToYearFwd 2000 y 0
-  else daysToYearBwd (y - 1) y 0
+  if y >= 2000 then
+    let n := (y - 2000).toNat
+    (List.range n).foldl (fun acc k => acc + daysInYear (2000 + Int.ofNat k)) 0
+  else
+    let n := (2000 - y).toNat
+    let total := (List.range n).foldl (fun acc k => acc + daysInYear (y + Int.ofNat k)) 0
+    0 - total
 
 /-- Days from start of year to start of month m (1-indexed). -/
-private partial def daysToMonthAux (y : Int) (mo : Int) (target : Int) (acc : Int) : Int :=
-  if mo >= target then acc else daysToMonthAux y (mo + 1) target (acc + daysInMonth y mo)
-
-private def daysToMonth (y : Int) (m : Int) : Int := daysToMonthAux y 1 m 0
+private def daysToMonth (y : Int) (m : Int) : Int :=
+  let n := (m - 1).toNat
+  (List.range n).foldl (fun acc k => acc + daysInMonth y (1 + Int.ofNat k)) 0
 
 def Date.fromYMD (y m d : Int) : Date :=
   { daysSinceEpoch := daysToYear y + daysToMonth y m + (d - 1) }
 
-private partial def yearFromDaysFwd (y : Int) (d : Int) : Int × Int :=
-  if d < daysInYear y then (y, d) else yearFromDaysFwd (y + 1) (d - daysInYear y)
+private def yearFromDaysFwdFuel : Nat → Int → Int → Int × Int
+  | 0, y, d => (y, d)
+  | fuel + 1, y, d =>
+    if d < daysInYear y then (y, d)
+    else yearFromDaysFwdFuel fuel (y + 1) (d - daysInYear y)
 
-private partial def yearFromDaysBwd (y : Int) (d : Int) : Int × Int :=
-  let y' := y - 1
-  let d' := d + daysInYear y'
-  if d' >= 0 then (y', d') else yearFromDaysBwd y' d'
+private def yearFromDaysFwd (y : Int) (d : Int) : Int × Int :=
+  yearFromDaysFwdFuel (d.toNat + 1) y d
 
-private partial def monthFromDaysAux (y : Int) (m : Int) (d : Int) : Int × Int :=
-  let dm := daysInMonth y m
-  if d < dm then (m, d) else monthFromDaysAux y (m + 1) (d - dm)
+private def yearFromDaysBwdFuel : Nat → Int → Int → Int × Int
+  | 0, y, d => (y, d)
+  | fuel + 1, y, d =>
+    let y' := y - 1
+    let d' := d + daysInYear y'
+    if d' >= 0 then (y', d') else yearFromDaysBwdFuel fuel y' d'
+
+private def yearFromDaysBwd (y : Int) (d : Int) : Int × Int :=
+  yearFromDaysBwdFuel ((-d).toNat + 1) y d
+
+private def monthFromDaysAuxFuel : Nat → Int → Int → Int → Int × Int
+  | 0, _, m, d => (m, d)
+  | fuel + 1, y, m, d =>
+    let dm := daysInMonth y m
+    if d < dm then (m, d) else monthFromDaysAuxFuel fuel y (m + 1) (d - dm)
+
+private def monthFromDaysAux (y : Int) (m : Int) (d : Int) : Int × Int :=
+  monthFromDaysAuxFuel 13 y m d
 
 def Date.toYMD (dt : Date) : Int × Int × Int :=
   let (y, remDays) :=
@@ -85,7 +99,7 @@ def Date.diffDays (a b : Date) : Int :=
 
 private def padInt (n : Int) (width : Nat) : String :=
   let s := toString (if n < 0 then -n else n)
-  let pad := String.mk (List.replicate (width - s.length) '0')
+  let pad := String.ofList (List.replicate (width - s.length) '0')
   (if n < 0 then "-" else "") ++ pad ++ s
 
 def Date.toString (d : Date) : String :=
@@ -102,7 +116,7 @@ private def parseNat (s : String) : Option Nat :=
 
 private def parseInt (s : String) : Option Int :=
   if s.isEmpty then none
-  else if s.get 0 == '-' then
+  else if String.Pos.Raw.get s 0 == '-' then
     parseNat (s.drop 1).toString |>.map fun n => -(Int.ofNat n)
   else parseNat s |>.map Int.ofNat
 
@@ -205,13 +219,15 @@ def DateTime.fromFloat (f : Float) : DateTime :=
     tzOffsetMinutes := 0 }
 
 /-- Find char in string starting from a byte offset. Returns byte offset or string length. -/
-private partial def findCharAfter (s : String) (c : Char) (startByte : Nat) : Nat :=
+private def findCharAfter (s : String) (c : Char) (startByte : Nat) : Nat :=
   let bytes := s.length
-  let rec go (i : Nat) : Nat :=
-    if i >= bytes then bytes
-    else if String.Pos.Raw.get s ⟨i⟩ == c then i
-    else go (i + 1)
-  go startByte
+  let rec go : Nat → Nat → Nat
+    | 0, _ => bytes
+    | fuel + 1, i =>
+      if i >= bytes then bytes
+      else if String.Pos.Raw.get s ⟨i⟩ == c then i
+      else go fuel (i + 1)
+  go (bytes - startByte + 1) startByte
 
 def DateTime.fromString (s : String) : Option DateTime := do
   let tIdx := (s.find "T").offset
@@ -243,7 +259,7 @@ def DateTime.fromString (s : String) : Option DateTime := do
       let time := Time.fromHMS h m sec
       let tz ← if tzPart == "" || tzPart == "Z" then some (0 : Int)
         else
-          let sign : Int := if tzPart.get 0 == '-' then -1 else 1
+          let sign : Int := if String.Pos.Raw.get tzPart 0 == '-' then -1 else 1
           let tzBody := (tzPart.drop 1).toString
           let tzParts := tzBody.splitOn ":"
           match tzParts with

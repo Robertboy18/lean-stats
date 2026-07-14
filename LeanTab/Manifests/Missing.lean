@@ -36,11 +36,8 @@ theorem countNa_claim_proof : countNa xs = 2 := by native_decide
 ProvenTheorem countNa_claim : countNa xs = 2
 
 /-- fillForward propagates last non-na value. -/
-theorem fillForward_claim_test :
-  cellArrayBitsEq (fillForward xs) #[.float 1, .float 1, .float 3, .float 3] = true := by native_decide
-
-TestedConjecture fillForward_claim :
-  fillForward xs = #[.float 1, .float 1, .float 3, .float 3]
+UnitTest fillForward_claim :
+  cellArrayBitsEq (fillForward xs) #[.float 1, .float 1, .float 3, .float 3] = true
 
 /-- dropNa removes exactly the NA rows. -/
 theorem dropNa_claim_proof :

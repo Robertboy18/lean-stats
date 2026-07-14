@@ -47,19 +47,16 @@ private def getN (xs ys : Array Float) : Option Nat :=
 -- ════════════════════════════════════════════════════════════
 
 /-- Correlation of empty arrays is 0. -/
-theorem correlation_empty_test : LeanStats.Manifests.floatBitsEq (correlation #[] #[]) 0 = true := by native_decide
-
-TestedConjecture correlation_empty : correlation #[] #[] = 0
+UnitTest correlation_empty :
+  LeanStats.Manifests.floatBitsEq (correlation #[] #[]) 0 = true
 
 /-- Correlation of singleton arrays is 0 (need ≥ 2 points). -/
-theorem correlation_singleton_test : LeanStats.Manifests.floatBitsEq (correlation #[1.0] #[2.0]) 0 = true := by native_decide
-
-TestedConjecture correlation_singleton : correlation #[1.0] #[2.0] = 0
+UnitTest correlation_singleton :
+  LeanStats.Manifests.floatBitsEq (correlation #[1.0] #[2.0]) 0 = true
 
 /-- Mismatched-length arrays: correlation is 0. -/
-theorem correlation_mismatched_test : LeanStats.Manifests.floatBitsEq (correlation #[1.0, 2.0] #[1.0]) 0 = true := by native_decide
-
-TestedConjecture correlation_mismatched : correlation #[1.0, 2.0] #[1.0] = 0
+UnitTest correlation_mismatched :
+  LeanStats.Manifests.floatBitsEq (correlation #[1.0, 2.0] #[1.0]) 0 = true
 
 /-- Regression on empty arrays returns none. -/
 theorem regression_empty_proof : linearRegression #[] #[] = none := by native_decide
@@ -86,11 +83,8 @@ ProvenTheorem regression_singleton : linearRegression #[1.0] #[2.0] = none
 -- ════════════════════════════════════════════════════════════
 
 /-- Correlation of perfectly linear data (y = x) is 1. -/
-theorem correlation_perfect_test :
-  LeanStats.Manifests.floatBitsEq (correlation #[1.0, 2.0, 3.0] #[1.0, 2.0, 3.0]) 1.0 = true := by native_decide
-
-TestedConjecture correlation_perfect :
-  correlation #[1.0, 2.0, 3.0] #[1.0, 2.0, 3.0] = 1.0
+UnitTest correlation_perfect :
+  LeanStats.Manifests.floatBitsEq (correlation #[1.0, 2.0, 3.0] #[1.0, 2.0, 3.0]) 1.0 = true
 
 /-- Regression on y = 2x + 1 returns some (not degenerate). -/
 theorem regression_isSome_proof :
@@ -100,25 +94,16 @@ ProvenTheorem regression_isSome :
   (linearRegression #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]).isSome = true
 
 /-- Regression on y = 2x + 1 recovers slope = 2. -/
-theorem regression_slope_test :
-  LeanStats.Manifests.optionFloatBitsEq (getSlope #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 2.0) = true := by native_decide
-
-TestedConjecture regression_slope :
-  getSlope #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0] = some 2.0
+UnitTest regression_slope :
+  LeanStats.Manifests.optionFloatBitsEq (getSlope #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 2.0) = true
 
 /-- Regression on y = 2x + 1 recovers intercept = 1. -/
-theorem regression_intercept_test :
-  LeanStats.Manifests.optionFloatBitsEq (getIntercept #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 1.0) = true := by native_decide
-
-TestedConjecture regression_intercept :
-  getIntercept #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0] = some 1.0
+UnitTest regression_intercept :
+  LeanStats.Manifests.optionFloatBitsEq (getIntercept #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 1.0) = true
 
 /-- Perfect linear data yields R² = 1. -/
-theorem regression_r2_perfect_test :
-  LeanStats.Manifests.optionFloatBitsEq (getR2 #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 1.0) = true := by native_decide
-
-TestedConjecture regression_r2_perfect :
-  getR2 #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0] = some 1.0
+UnitTest regression_r2_perfect :
+  LeanStats.Manifests.optionFloatBitsEq (getR2 #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0]) (some 1.0) = true
 
 /-- Regression records the correct sample size. -/
 theorem regression_n_proof :
@@ -127,21 +112,8 @@ theorem regression_n_proof :
 ProvenTheorem regression_n :
   getN #[1.0, 2.0, 3.0] #[3.0, 5.0, 7.0] = some 3
 
--- ════════════════════════════════════════════════════════════
--- § Universally quantified claims
--- ════════════════════════════════════════════════════════════
-
-/-- Correlation is bounded in [-1, 1] for well-behaved inputs.
-    Cannot prove over arbitrary Float; would need NaN/Inf exclusion. -/
-UnprovenConjecture correlation_bounded :
-  ∀ (xs ys : Array Float),
-    xs.size = ys.size → xs.size ≥ 2 →
-    correlation xs ys ≥ -1 ∧ correlation xs ys ≤ 1
-
-/-- OLS intercept satisfies: intercept = mean(ys) - slope * mean(xs). -/
-UnprovenConjecture regression_intercept_identity :
-  ∀ (xs ys : Array Float) (fit : LinearFit),
-    linearRegression xs ys = some fit →
-    fit.intercept = mean ys - fit.slope * mean xs
+-- We intentionally make no universal boundedness or algebraic identity claim
+-- over arbitrary `Float`; those require finite/no-NaN hypotheses and a
+-- rounding-aware statement.
 
 end LeanStats.Manifests.Regression

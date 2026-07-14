@@ -50,8 +50,9 @@ def parseCell (s : String) : Cell :=
     | none => .str s
 
 /-- RFC 4180 CSV parser. Handles quoted fields, escaped quotes, newlines in quotes. -/
-partial def parseCsv (s : String) (delimiter : Char := ',') : Table :=
-  let rows := parseRows s.toList
+def parseCsv (s : String) (delimiter : Char := ',') : Table :=
+  let chars := s.toList
+  let rows := parseRows (chars.length + 1) chars
   match rows with
   | [] => { columns := #[] }
   | header :: rest =>
@@ -60,19 +61,23 @@ partial def parseCsv (s : String) (delimiter : Char := ',') : Table :=
 where
   finish (acc : List Char) : String :=
     String.ofList acc.reverse
-  parseRows (cs : List Char) : List (List String) :=
+  parseRows : Nat → List Char → List (List String)
+  | 0, _ => []
+  | fuel + 1, cs =>
     match cs with
     | [] => []
     | _ =>
-      let (row, rest) := parseRow cs
+      let (row, rest) := parseRow fuel cs
       -- skip trailing empty row
       if rest.isEmpty && row == [""] then []
-      else row :: parseRows rest
-  parseRow (cs : List Char) : (List String) × List Char :=
+      else row :: parseRows fuel rest
+  parseRow : Nat → List Char → (List String) × List Char
+  | 0, cs => ([], cs)
+  | fuel + 1, cs =>
     let (field, rest, eol) := parseField cs
     if eol then ([field], rest)
     else
-      let (fields, rest') := parseRow rest
+      let (fields, rest') := parseRow fuel rest
       (field :: fields, rest')
   parseField (cs : List Char) : String × List Char × Bool :=
     match cs with

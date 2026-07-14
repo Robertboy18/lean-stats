@@ -46,10 +46,10 @@ private def lookupMeta (metadata : List (String × String)) (key : String) (defa
   | none => default
 
 /-- Parse a literate markdown document into a Document. -/
-partial def parseLiterate (src : String) : Document :=
+def parseLiterate (src : String) : Document :=
   let lines := src.splitOn "\n"
   let (metadata, rest) := parseFrontmatter lines
-  let blocks := parseBlocks rest []
+  let blocks := parseBlocks (rest.length + 1) rest []
   { title := lookupMeta metadata "title" "Untitled"
     author := lookupMeta metadata "author"
     date := lookupMeta metadata "date"
@@ -70,7 +70,9 @@ where
   tailD : List String → List String
     | [] => []
     | _ :: t => t
-  parseBlocks (lines : List String) (acc : List Block) : List Block :=
+  parseBlocks : Nat → List String → List Block → List Block
+  | 0, _, acc => acc.reverse
+  | fuel + 1, lines, acc =>
     match lines with
     | [] => acc.reverse
     | line :: rest =>
@@ -79,14 +81,14 @@ where
         let (codeLines, after) := rest.span (· != "```")
         let code := String.intercalate "\n" codeLines
         let block := Block.artifact code "" caption
-        parseBlocks (tailD after) (block :: acc)
+        parseBlocks fuel (tailD after) (block :: acc)
       else
         let (proseLines, after) := collectProse (line :: rest) []
         let prose := String.intercalate "\n" proseLines
         if prose.trimAscii.toString != "" then
-          parseBlocks after (Block.prose prose :: acc)
+          parseBlocks fuel after (Block.prose prose :: acc)
         else
-          parseBlocks after acc
+          parseBlocks fuel after acc
   collectProse (lines : List String) (acc : List String) : List String × List String :=
     match lines with
     | [] => (acc.reverse, [])

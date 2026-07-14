@@ -33,8 +33,30 @@ def Database.get (db : Database) (name : String) : Option Table :=
 -- § Expression evaluation
 -- ════════════════════════════════════════════════════════════
 
+private def binFloat (a b : Cell) (f : Float → Float → Float) : Cell :=
+  match a, b with
+  | .float x, .float y => .float (f x y)
+  | _, _ => .na
+
+private def cellEq (a b : Cell) : Bool := a == b
+
+private def cellLt (a b : Cell) : Bool :=
+  match a, b with
+  | .float x, .float y => x < y
+  | .str x, .str y => x < y
+  | _, _ => false
+
+private def cellBool (b : Bool) : Cell := .float (if b then 1.0 else 0.0)
+
+private def isTruthy (c : Cell) : Bool :=
+  match c with
+  | .float v => v != 0
+  | .str s => s != ""
+  | .na => false
+
+mutual
 /-- Evaluate an expression against a row (array of cells + column names). -/
-partial def evalExpr (names : Array String) (row : Array Cell) : Expr → Cell
+def evalExpr (names : Array String) (row : Array Cell) : Expr → Cell
   | .col name => match names.findIdx? (· == name) with
     | some i => row.getD i .na
     | none => .na
@@ -66,31 +88,20 @@ partial def evalExpr (names : Array String) (row : Array Cell) : Expr → Cell
     cellBool ((cellEq v l || cellLt l v) && (cellEq v h || cellLt v h))
   | .inList e vals =>
     let v := evalExpr names row e
-    cellBool (vals.any fun ve => cellEq v (evalExpr names row ve))
-where
-  binFloat (a b : Cell) (f : Float → Float → Float) : Cell :=
-    match a, b with
-    | .float x, .float y => .float (f x y)
-    | _, _ => .na
-  cellEq (a b : Cell) : Bool := a == b
-  cellLt (a b : Cell) : Bool :=
-    match a, b with
-    | .float x, .float y => x < y
-    | .str x, .str y => x < y
-    | _, _ => false
-  cellBool (b : Bool) : Cell := .float (if b then 1.0 else 0.0)
-  isTruthy (c : Cell) : Bool :=
-    match c with
-    | .float v => v != 0
-    | .str s => s != ""
-    | .na => false
+    cellBool (evalExprInList names row v vals)
+termination_by expr => sizeOf expr
+
+private def evalExprInList (names : Array String) (row : Array Cell)
+    (target : Cell) : List Expr → Bool
+  | [] => false
+  | expr :: rest =>
+    cellEq target (evalExpr names row expr) || evalExprInList names row target rest
+termination_by vals => sizeOf vals
+end
 
 /-- Is a cell truthy? (exported for WHERE evaluation) -/
 def cellTruthy (c : Cell) : Bool :=
-  match c with
-  | .float v => v != 0
-  | .str s => s != ""
-  | .na => false
+  isTruthy c
 
 -- ════════════════════════════════════════════════════════════
 -- § Aggregate evaluation
@@ -210,16 +221,24 @@ def eval (q : Query) (db : Database) : Option Table := do
   | none => pure ()
   return t
 
+mutual
 /-- Extract all column names referenced in an Expr. -/
-partial def Expr.columns : Expr → List String
+def Expr.columns : Expr → List String
   | .col name => [name]
   | .add l r | .sub l r | .mul l r | .div l r
   | .eq l r | .neq l r | .lt l r | .gt l r | .le l r | .ge l r
   | .and l r | .or l r => l.columns ++ r.columns
   | .not e | .isNull e | .isNotNull e => e.columns
   | .between e lo hi => e.columns ++ lo.columns ++ hi.columns
-  | .inList e vals => e.columns ++ vals.flatMap Expr.columns
+  | .inList e vals => e.columns ++ Expr.columnsList vals
   | _ => []
+termination_by expr => sizeOf expr
+
+private def Expr.columnsList : List Expr → List String
+  | [] => []
+  | expr :: rest => expr.columns ++ Expr.columnsList rest
+termination_by exprs => sizeOf exprs
+end
 
 /-- Check that all columns referenced in an Expr exist in a table.
     Returns the list of missing column names (empty = valid). -/

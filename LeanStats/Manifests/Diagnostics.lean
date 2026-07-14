@@ -7,10 +7,7 @@ import LeanStats.Diagnostics
 ## User-facing (what an agent can trust)
 
   - Degenerate inputs (< 3 points) return none.
-  - Residuals sum to ≈ 0 (OLS property).
-  - Leverage values are in [1/n, 1].
-  - Cook's D is non-negative.
-  - Durbin-Watson is in [0, 4].
+  - Degenerate inputs (< 3 points) return none.
   - Outlier/influence detection returns valid indices.
 
 ## Internal (implementation correctness)
@@ -68,39 +65,24 @@ ProvenTheorem diag_valid :
 -- ════════════════════════════════════════════════════════════
 
 /-- Perfect linear data (y = 2x): R² = 1. -/
-theorem diag_perfect_r2_test :
-  LeanStats.Manifests.optionFloatBitsEq (getDiagR2 #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 1.0) = true := by native_decide
-
-TestedConjecture diag_perfect_r2 :
-  getDiagR2 #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some 1.0
+UnitTest diag_perfect_r2 :
+  LeanStats.Manifests.optionFloatBitsEq (getDiagR2 #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 1.0) = true
 
 /-- Perfect linear data: se = 0. -/
-theorem diag_perfect_se_test :
-  LeanStats.Manifests.optionFloatBitsEq (getDiagSe #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 0.0) = true := by native_decide
-
-TestedConjecture diag_perfect_se :
-  getDiagSe #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some 0.0
+UnitTest diag_perfect_se :
+  LeanStats.Manifests.optionFloatBitsEq (getDiagSe #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 0.0) = true
 
 /-- Perfect linear data: slope = 2. -/
-theorem diag_perfect_slope_test :
-  LeanStats.Manifests.optionFloatBitsEq (getDiagSlope #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 2.0) = true := by native_decide
-
-TestedConjecture diag_perfect_slope :
-  getDiagSlope #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some 2.0
+UnitTest diag_perfect_slope :
+  LeanStats.Manifests.optionFloatBitsEq (getDiagSlope #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 2.0) = true
 
 /-- Perfect linear data: all residuals are 0. -/
-theorem diag_perfect_resid_test :
-  LeanStats.Manifests.optionFloatArrayBitsEq (getDiagResiduals #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some #[0.0, 0.0, 0.0]) = true := by native_decide
-
-TestedConjecture diag_perfect_resid :
-  getDiagResiduals #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some #[0.0, 0.0, 0.0]
+UnitTest diag_perfect_resid :
+  LeanStats.Manifests.optionFloatArrayBitsEq (getDiagResiduals #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some #[0.0, 0.0, 0.0]) = true
 
 /-- Perfect linear data: Durbin-Watson = 2 (no autocorrelation, since residuals are 0). -/
-theorem diag_perfect_dw_test :
-  LeanStats.Manifests.optionFloatBitsEq (getDiagDW #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 2.0) = true := by native_decide
-
-TestedConjecture diag_perfect_dw :
-  getDiagDW #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some 2.0
+UnitTest diag_perfect_dw :
+  LeanStats.Manifests.optionFloatBitsEq (getDiagDW #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0]) (some 2.0) = true
 
 private def getDiagOutlierCount (xs ys : Array Float) : Option Nat :=
   (regressionDiag xs ys).map (fun d => (outliersByStdResid d).size)
@@ -112,21 +94,8 @@ theorem diag_perfect_no_outliers_proof :
 ProvenTheorem diag_perfect_no_outliers :
   getDiagOutlierCount #[1.0, 2.0, 3.0] #[2.0, 4.0, 6.0] = some 0
 
--- ════════════════════════════════════════════════════════════
--- § Universally quantified claims
--- ════════════════════════════════════════════════════════════
-
-/-- Residuals sum to 0 (OLS property). True by construction for
-    well-behaved Float inputs. -/
-UnprovenConjecture residuals_sum_zero :
-  ∀ (xs ys : Array Float) (d : RegressionDiag),
-    regressionDiag xs ys = some d →
-    (d.residuals.foldl (· + ·) 0).abs < 1e-10
-
-/-- Durbin-Watson is in [0, 4] for all inputs. -/
-UnprovenConjecture dw_bounded :
-  ∀ (xs ys : Array Float) (d : RegressionDiag),
-    regressionDiag xs ys = some d →
-    d.durbinWatson ≥ 0 ∧ d.durbinWatson ≤ 4
+-- We intentionally make no universal residual-sum or Durbin-Watson bound
+-- claim over arbitrary `Float`; a faithful theorem needs explicit numerical
+-- hypotheses and an error-tolerance policy.
 
 end LeanStats.Manifests.Diagnostics

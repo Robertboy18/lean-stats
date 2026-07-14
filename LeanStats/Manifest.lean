@@ -36,9 +36,10 @@ panicking. Proven on concrete fixtures via `native_decide`.
 
 ### 3. Correctness on known data (proven)
 
-160+ ProvenTheorems on concrete fixtures: mean, variance,
+Kernel-checked manifest entries on concrete fixtures: mean, variance,
 regression slope/intercept/R², t-test sign conventions, quantile
-bounds, ANOVA, chi-squared, VIF, OLS, dummy coding.
+bounds, ANOVA, chi-squared, VIF, OLS, dummy coding. Float-valued
+fixtures use explicit bit-level equality.
 
 ### 4. Conformance with R (validated)
 
@@ -65,7 +66,7 @@ protocol typed via `LeanStats.Plot.Protocol` inductive.
 - HTML/SVG escaping (known gap, documented)
 - Statistical consulting (which test to use)
 - CDF / p-value tables (t-tests return statistics only)
-- Termination of Svg.render (partial def)
+- Source-level totality of the parser and numeric helper definitions.
 - GPU acceleration (interface ready, backend not yet wired)
 
 ## Inventory
@@ -110,8 +111,9 @@ open LeanStats
 -- § Proven: degenerate inputs are safe
 -- ════════════════════════════════════════════════════════════
 
-/-- Every core function returns safe defaults on empty input. -/
-theorem degenerate_safe_test :
+/-- Every core function returns safe defaults on empty input.
+    Float-valued checks use bit-level equality. -/
+UnitTest degenerate_safe :
   LeanStats.Manifests.floatBitsEq (mean #[]) 0 = true ∧
   LeanStats.Manifests.floatBitsEq (variance #[]) 0 = true ∧
   LeanStats.Manifests.floatBitsEq (stdDev #[]) 0 = true ∧
@@ -120,18 +122,7 @@ theorem degenerate_safe_test :
   LeanStats.Manifests.floatBitsEq (correlation #[] #[]) 0 = true ∧
   linearRegression #[] #[] = none ∧
   LeanStats.Manifests.floatBitsEq (tTestOneSample #[] 0) 0 = true ∧
-  LeanStats.Manifests.floatBitsEq (tTestTwoSample #[] #[]) 0 = true := by native_decide
-
-TestedConjecture degenerate_safe :
-  mean #[] = 0 ∧
-  variance #[] = 0 ∧
-  stdDev #[] = 0 ∧
-  median #[] = 0 ∧
-  quantile #[] 0.5 = 0 ∧
-  correlation #[] #[] = 0 ∧
-  linearRegression #[] #[] = none ∧
-  tTestOneSample #[] 0 = 0 ∧
-  tTestTwoSample #[] #[] = 0
+  LeanStats.Manifests.floatBitsEq (tTestTwoSample #[] #[]) 0 = true
 
 -- ════════════════════════════════════════════════════════════
 -- § Proven: correctness on known data

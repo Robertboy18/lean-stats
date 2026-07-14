@@ -84,7 +84,7 @@ def matvec (m : Matrix) (v : Array Float) : Array Float :=
 
 /-- Solve Ax = b via Gaussian elimination with partial pivoting.
     Pure O(n³) implementation. GPU version would use cuSOLVER. -/
-partial def solve (a : Matrix) (b : Array Float) : Option (Array Float) :=
+def solve (a : Matrix) (b : Array Float) : Option (Array Float) :=
   let n := a.rows
   if n != a.cols || n != b.size then none
   else some (Id.run do

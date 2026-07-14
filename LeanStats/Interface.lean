@@ -1,6 +1,7 @@
 import LeanManifests.Basic
 import LeanStats.Manifests.Util
 import LeanStats.Diagnostics
+import LeanStats.Tests
 import LeanStats.Transform
 
 /-! # LeanStats.Interface — the manifest l3m reads to know what it can call
@@ -34,21 +35,21 @@ open LeanStats
 -- § Signatures: type-checked function contracts
 -- ════════════════════════════════════════════════════════════
 
-Signature mean : Array Float → Float
-Signature variance : Array Float → Float
-Signature stdDev : Array Float → Float
-Signature median : Array Float → Float
-Signature quantile : Array Float → Float → Float
-Signature summary : Array Float → Summary
-Signature correlation : Array Float → Array Float → Float
-Signature linearRegression : Array Float → Array Float → Option LinearFit
-Signature regressionDiag : Array Float → Array Float → Option RegressionDiag
-Signature tTestOneSample : Array Float → Float → Float
-Signature tTestTwoSample : Array Float → Array Float → Float
-Signature logTransform : Array Float → Array Float
-Signature sqrtTransform : Array Float → Array Float
-Signature recipTransform : Array Float → Array Float
-Signature bestResponseTransform : Array Float → Array Float → TransformKind × Float
+Signature LeanStats.mean : Array Float → Float
+Signature LeanStats.variance : Array Float → Float
+Signature LeanStats.stdDev : Array Float → Float
+Signature LeanStats.median : Array Float → Float
+Signature LeanStats.quantile : Array Float → Float → Float
+Signature LeanStats.summary : Array Float → Summary
+Signature LeanStats.correlation : Array Float → Array Float → Float
+Signature LeanStats.linearRegression : Array Float → Array Float → Option LinearFit
+Signature LeanStats.regressionDiag : Array Float → Array Float → Option RegressionDiag
+Signature LeanStats.tTestOneSample : Array Float → Float → Float
+Signature LeanStats.tTestTwoSample : Array Float → Array Float → Float
+Signature LeanStats.logTransform : Array Float → Array Float
+Signature LeanStats.sqrtTransform : Array Float → Array Float
+Signature LeanStats.recipTransform : Array Float → Array Float
+Signature LeanStats.bestResponseTransform : Array Float → Array Float → TransformKind × Float
 
 -- ════════════════════════════════════════════════════════════
 -- § Safety + Correctness: restated from sub-manifests
@@ -65,18 +66,8 @@ Signature bestResponseTransform : Array Float → Array Float → TransformKind 
 -- We don't import or re-prove them here; this module stays on the
 -- LeanStats-only side of the package boundary.
 
-/-- The complete trust chain is available via `import LeanStats.Manifest`.
-    Key proven claims:
-    - `degenerate_safe`: empty/singleton inputs → safe defaults (0, none)
-    - `mean_singleton`: mean #[x] = x
-    - `regression_slope`: OLS on y=2x+1 recovers slope=2
-    - `regression_r2_perfect`: perfect linear data → R²=1
-    - `ttest_one_positive`: mean > μ₀ → t > 0
-    - `diag_perfect_r2`: perfect fit → R²=1, se=0
--/
-Sketch trust_chain_documented
-
-/-- No IO in any function signature. -/
-Sketch pure_no_io
+-- The complete trust chain is available via `import LeanStats.Manifest`.
+-- This interface keeps only type-checked signatures so it does not pull
+-- LeanTab back into the LeanStats-only package boundary.
 
 end LeanStats.Interface

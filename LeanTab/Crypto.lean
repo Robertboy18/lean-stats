@@ -62,7 +62,8 @@ def encrypt (key : String) (plaintext : String) : String :=
   let ct := xorBytes ptBytes pad
   toHex ct
 
-/-- Decrypt a hex-encoded ciphertext with a key. Returns plaintext string. -/
+/-- Decrypt a hex-encoded ciphertext with a key. Returns plaintext string
+    when the decoded bytes are valid UTF-8. -/
 def decrypt (key : String) (ciphertext : String) : Except String String :=
   let ctBytes := fromHex ciphertext
   if ctBytes.size == 0 && ciphertext.length > 0 then
@@ -70,7 +71,9 @@ def decrypt (key : String) (ciphertext : String) : Except String String :=
   else
     let pad := hashKey key ctBytes.size
     let ptBytes := xorBytes ctBytes pad
-    .ok (String.fromUTF8! ptBytes)
+    match String.fromUTF8? ptBytes with
+    | some plaintext => .ok plaintext
+    | none => .error "invalid utf8 plaintext"
 
 /-- An encrypted field in the catalog. -/
 structure EncryptedField where

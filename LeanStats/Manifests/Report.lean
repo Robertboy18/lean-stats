@@ -105,15 +105,9 @@ ProvenTheorem section_svg :
     (renderSection { heading := "H", prose := "P", svg := some "<svg/>" })
     "<svg/>" = true
 
--- ════════════════════════════════════════════════════════════
--- § Known gaps (permanent axioms)
--- ════════════════════════════════════════════════════════════
-
-/-- KNOWN GAP: HTML escaping is not performed. Section prose, titles,
-    and headings are inserted raw. A `<script>` in prose will execute. -/
-Sketch html_escaping_known_gap
-
-/-- KNOWN GAP: No ARIA attributes or accessibility features. -/
-Sketch accessibility_known_gap
+-- Known gaps, not manifest claims:
+-- * HTML escaping is not performed. Section prose, titles, and headings are
+--   inserted raw.
+-- * The renderer does not add ARIA attributes or accessibility features.
 
 end LeanStats.Manifests.Report

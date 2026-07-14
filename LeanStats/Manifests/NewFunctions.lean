@@ -7,7 +7,7 @@ import LeanStats.LinAlg
 import LeanStats.VIFRegression
 import LeanStats.Tests
 import LeanTab.Table
--- Implementation (partial): LeanStats/VIFRegression.lean
+-- Implementation: LeanStats/VIFRegression.lean
 
 set_option autoImplicit false
 namespace LeanStats.Manifests.NewFunctions
@@ -112,9 +112,8 @@ ProvenTheorem iqr_positive : iqrExpected = true
 
 private def pairedIdentical : Float := tTestPaired #[1,2,3] #[1,2,3]
 
-theorem paired_t_identical_test : LeanStats.Manifests.floatBitsEq pairedIdentical 0 = true := by native_decide
-
-TestedConjecture paired_t_identical : pairedIdentical = 0
+UnitTest paired_t_identical :
+  LeanStats.Manifests.floatBitsEq pairedIdentical 0 = true
 
 -- VIF-Regression conformance: validated against R's VIF package (CRAN archive)
 -- R 4.3.2, VIF 1.0, run: Rscript Conformance/R/vif_regression.R

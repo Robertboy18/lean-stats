@@ -23,7 +23,7 @@ import LeanStats.Plot.Histogram
   - SVG spec conformance (no DTD validation).
   - Attribute-value escaping (known gap).
   - Visual correctness ("looks right") — human judgment.
-  - Termination of `Svg.render` (partial def).
+  - Full SVG spec conformance or visual correctness.
 -/
 -- Implementation: LeanStats/Plot/Svg.lean
 
@@ -44,32 +44,20 @@ ProvenTheorem svgdoc_prefix :
   (svgDoc 600 400 (Svg.group [] [])).startsWith "<svg xmlns=" = true
 
 /-- Scale of constant data maps any input to rangeMin (degenerate case). -/
-theorem scale_constant_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[5.0] 10 200).apply 5.0) 10 = true := by native_decide
-
-TestedConjecture scale_constant :
-  (Scale.fromData #[5.0] 10 200).apply 5.0 = 10
+UnitTest scale_constant :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[5.0] 10 200).apply 5.0) 10 = true
 
 /-- Scale maps domainMin to rangeMin. -/
-theorem scale_min_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[1.0, 5.0] 0 100).apply 1.0) 0 = true := by native_decide
-
-TestedConjecture scale_min :
-  (Scale.fromData #[1.0, 5.0] 0 100).apply 1.0 = 0
+UnitTest scale_min :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[1.0, 5.0] 0 100).apply 1.0) 0 = true
 
 /-- Scale maps domainMax to rangeMax. -/
-theorem scale_max_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[1.0, 5.0] 0 100).apply 5.0) 100 = true := by native_decide
-
-TestedConjecture scale_max :
-  (Scale.fromData #[1.0, 5.0] 0 100).apply 5.0 = 100
+UnitTest scale_max :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[1.0, 5.0] 0 100).apply 5.0) 100 = true
 
 /-- Scale midpoint maps to range midpoint (linearity). -/
-theorem scale_mid_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[0.0, 10.0] 0 100).apply 5.0) 50 = true := by native_decide
-
-TestedConjecture scale_mid :
-  (Scale.fromData #[0.0, 10.0] 0 100).apply 5.0 = 50
+UnitTest scale_mid :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[0.0, 10.0] 0 100).apply 5.0) 50 = true
 
 -- ════════════════════════════════════════════════════════════
 -- § Internal claims
@@ -83,18 +71,12 @@ ProvenTheorem empty_group :
   (Svg.group [] []).render = "<g>\n</g>"
 
 /-- Scale.fromData captures the min of the input. -/
-theorem scale_domain_min_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMin) 1.0 = true := by native_decide
-
-TestedConjecture scale_domain_min :
-  (Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMin = 1.0
+UnitTest scale_domain_min :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMin) 1.0 = true
 
 /-- Scale.fromData captures the max of the input. -/
-theorem scale_domain_max_test :
-  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMax) 5.0 = true := by native_decide
-
-TestedConjecture scale_domain_max :
-  (Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMax = 5.0
+UnitTest scale_domain_max :
+  LeanStats.Manifests.floatBitsEq ((Scale.fromData #[3.0, 1.0, 5.0] 0 100).domainMax) 5.0 = true
 
 /-- Attr renders to key='value' format. -/
 theorem attr_render_proof :
@@ -103,16 +85,7 @@ theorem attr_render_proof :
 ProvenTheorem attr_render :
   (attr "fill" "red").render = " fill='red'"
 
--- ════════════════════════════════════════════════════════════
--- § Known gaps (permanent axioms)
--- ════════════════════════════════════════════════════════════
-
-/-- KNOWN GAP: attribute-value escaping. The renderer concatenates raw
-    strings into `key='value'` without escaping quotes, `<`, `>`, or `&`. -/
-Sketch attr_escaping_known_gap
-
-/-- KNOWN GAP: Svg.render is `partial def`. Structurally decreasing on
-    the List of children, but termination is not formally proven. -/
-Sketch svg_render_partial
+-- Known gaps, not manifest claims:
+-- * Attribute values are concatenated without escaping quotes, `<`, `>`, or `&`.
 
 end LeanStats.Manifests.Plot

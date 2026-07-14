@@ -28,49 +28,35 @@ open LeanStats
 -- ════════════════════════════════════════════════════════════
 
 /-- Log of non-positive values returns 0 (no crash). -/
-theorem log_nonpositive_test :
-  LeanStats.Manifests.floatArrayBitsEq (logTransform #[0.0, -1.0]) #[0.0, 0.0] = true := by native_decide
-
-TestedConjecture log_nonpositive : logTransform #[0.0, -1.0] = #[0.0, 0.0]
+UnitTest log_nonpositive :
+  LeanStats.Manifests.floatArrayBitsEq (logTransform #[0.0, -1.0]) #[0.0, 0.0] = true
 
 /-- Sqrt of negative values returns 0. -/
-theorem sqrt_negative_test :
-  LeanStats.Manifests.floatArrayBitsEq (sqrtTransform #[-4.0]) #[0.0] = true := by native_decide
-
-TestedConjecture sqrt_negative : sqrtTransform #[-4.0] = #[0.0]
+UnitTest sqrt_negative :
+  LeanStats.Manifests.floatArrayBitsEq (sqrtTransform #[-4.0]) #[0.0] = true
 
 /-- Reciprocal of zero returns 0. -/
-theorem recip_zero_test :
-  LeanStats.Manifests.floatArrayBitsEq (recipTransform #[0.0]) #[0.0] = true := by native_decide
-
-TestedConjecture recip_zero : recipTransform #[0.0] = #[0.0]
+UnitTest recip_zero :
+  LeanStats.Manifests.floatArrayBitsEq (recipTransform #[0.0]) #[0.0] = true
 
 /-- Identity transform returns input unchanged. -/
-theorem identity_unchanged_test :
-  LeanStats.Manifests.floatArrayBitsEq (applyTransform #[1.0, 2.0, 3.0] .identity) #[1.0, 2.0, 3.0] = true := by native_decide
-
-TestedConjecture identity_unchanged : applyTransform #[1.0, 2.0, 3.0] .identity = #[1.0, 2.0, 3.0]
+UnitTest identity_unchanged :
+  LeanStats.Manifests.floatArrayBitsEq (applyTransform #[1.0, 2.0, 3.0] .identity) #[1.0, 2.0, 3.0] = true
 
 -- ════════════════════════════════════════════════════════════
 -- § Internal claims
 -- ════════════════════════════════════════════════════════════
 
 /-- sqrt(4) = 2. -/
-theorem sqrt_four_test :
-  LeanStats.Manifests.floatArrayBitsEq (sqrtTransform #[4.0]) #[2.0] = true := by native_decide
-
-TestedConjecture sqrt_four : sqrtTransform #[4.0] = #[2.0]
+UnitTest sqrt_four :
+  LeanStats.Manifests.floatArrayBitsEq (sqrtTransform #[4.0]) #[2.0] = true
 
 /-- reciprocal(2) = 0.5. -/
-theorem recip_two_test :
-  LeanStats.Manifests.floatArrayBitsEq (recipTransform #[2.0]) #[0.5] = true := by native_decide
-
-TestedConjecture recip_two : recipTransform #[2.0] = #[0.5]
+UnitTest recip_two :
+  LeanStats.Manifests.floatArrayBitsEq (recipTransform #[2.0]) #[0.5] = true
 
 /-- square transform: 3² = 9. -/
-theorem square_three_test :
-  LeanStats.Manifests.floatArrayBitsEq (applyTransform #[3.0] .square) #[9.0] = true := by native_decide
-
-TestedConjecture square_three : applyTransform #[3.0] .square = #[9.0]
+UnitTest square_three :
+  LeanStats.Manifests.floatArrayBitsEq (applyTransform #[3.0] .square) #[9.0] = true
 
 end LeanStats.Manifests.Transform

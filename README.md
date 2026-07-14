@@ -1,56 +1,84 @@
 # lean-stats
 
-Pure Lean 4 statistics, plotting, and HTML reporting. Designed to
-be wrapped by capability-bounded agents (e.g.
-[l3m](https://github.com/...)) that handle data ingestion and
-output, while this library handles correctness.
+Pure Lean 4 statistics, tables, plotting, and HTML reporting. The
+library is meant to be wrapped by capability-bounded agents such as
+L3M: agents handle files, networks, and user workflows; this package
+keeps the statistical and tabular core pure and kernel-checkable.
 
 ## Status
 
-**Initial extraction (2026-05-17).** Functions ported from l3m's
-experimental `Plot/Stats/Report` directories. Manifest skeleton in
-place; most formal claims are `UnprovenConjecture` placeholders
-that need real propositions. See `CLAIMS.md` for the dashboard.
+Current cleanup baseline:
+
+- Lean toolchain: `leanprover/lean4:v4.32.0`
+- Manifest surface: 110 `ProvenTheorem`, 56 `UnitTest`, 1 `ConformanceFixture`
+- Placeholder manifest debt: zero `TestedConjecture`, `UnprovenConjecture`,
+  `Sketch`, `ManifestAxiom`, or source `sorry` entries under `LeanStats` and
+  `LeanTab`
+- Source `partial def` entries under `LeanStats` and `LeanTab`: zero
+- Float-valued fixture claims use explicit bit-level equality helpers rather
+  than propositional `Float` equality
+- Interface signatures are type checks against implemented constants, not
+  spec-before-implementation axioms
 
 ## Layout
 
-```
+```text
 LeanStats/
-  Descriptive.lean      — mean, variance, quantiles, summary
-  Regression.lean       — Pearson correlation, OLS linear regression
-  Tests.lean            — one-sample and Welch two-sample t-tests
-  Plot/
-    Svg.lean            — pure SVG model + renderer
-    Scale.lean          — domain → range affine scaling
-    Axes.lean           — axis drawing with ticks
-    Scatter.lean        — scatter plot
-    Histogram.lean      — histogram
-  Report/
-    Tooltip.lean        — interactive tooltip CSS/JS
-    Html.lean           — HTML report generation
-  Manifest.lean         — headline claims
-  Manifests/
-    Descriptive.lean    — per-function descriptive claims
-    Regression.lean     — regression claims
-    Plot.lean           — plot well-formedness + known gaps
-    Report.lean         — report structure + known gaps
+  Descriptive.lean      -- mean, variance, quantiles, summary
+  Regression.lean       -- Pearson correlation, OLS linear regression
+  Tests.lean            -- t-statistic helpers
+  Diagnostics.lean      -- regression diagnostics
+  Transform.lean        -- response transforms
+  Plot/                 -- SVG, scale, scatter, histogram, descriptions
+  Report/               -- HTML reports and interactive assets
+  Manifest.lean         -- headline trust inventory
+  Manifests/            -- per-area manifest claims
+
+LeanTab/
+  Table.lean            -- column-oriented table core
+  Verbs.lean            -- filter/select/mutate/arrange/head/tail
+  Csv.lean              -- CSV parser/renderer
+  Sql/                  -- SQL AST, parser, evaluator
+  Manifests/            -- table-operation manifest claims
 ```
 
 ## Building
 
 ```bash
-~/.elan/bin/lake build
+lake build LeanStats
+lake build LeanTab
 ```
 
-Requires `lean-toolchain` `leanprover/lean4:v4.16.0`. Path-dep on
-`../lean-manifests` (which provides `lean_manifests` / `LeanManifests`).
+The package has a path dependency on `../lean-manifests`, which provides the
+manifest macros.
+
+## Trust Model
+
+The trusted claims are Lean declarations in `LeanStats/Manifests` and
+`LeanTab/Manifests`.
+
+- Use `ProvenTheorem` for real kernel-checked propositions.
+- Use `UnitTest` for concrete executable fixtures.
+- Use bit-level helpers such as `LeanStats.Manifests.floatBitsEq` for concrete
+  `Float` outputs.
+- Keep external reference checks as `ConformanceFixture`; they are regression
+  evidence, not universal theorems.
+
+Known non-claims:
+
+- No numerical-stability theorem beyond IEEE-754 `Float` execution.
+- No universal NaN/Inf robustness claim.
+- No p-value/CDF tables for t-tests.
+- No HTML or SVG attribute escaping guarantee yet.
+- Source definitions under `LeanStats` and `LeanTab` are total Lean
+  definitions; no source `partial def` remains in the cleaned tree.
 
 ## Usage
 
 ```lean
 import LeanStats
 
-open LeanStat
+open LeanStats
 open LeanStats.Plot
 
 def example : IO Unit := do
@@ -59,55 +87,15 @@ def example : IO Unit := do
   IO.println s!"mean(xs) = {mean xs}"
   IO.println s!"correlation = {correlation xs ys}"
   match linearRegression xs ys with
-  | some fit => IO.println s!"slope = {fit.slope}, R² = {fit.r2}"
+  | some fit => IO.println s!"slope = {fit.slope}, R2 = {fit.r2}"
   | none => IO.println "(degenerate input)"
-  let chart := scatterPlot (xs.zip ys)
-  IO.println (svgDoc 600 400 chart)
 ```
-
-## Design
-
-**Pure all the way down.** No IO, no IORefs, no `partial def`
-except `Svg.render` (which is documented and the totality is
-backed by manifest claims). This makes `lean-stats` cleanly
-wrappable as tool functions inside an agent: the agent provides
-capability tokens for file IO, network, etc., and `lean-stats`
-provides correctness for the math.
-
-**Manifest-driven.** Every function eventually has a manifest
-claim describing what it promises. See `CLAIMS.md` for the
-dashboard. Most claims today are placeholders awaiting real
-formal statements; the discipline is: never ship a function
-without a manifest entry.
-
-## Known gaps
-
-  - Most manifest claims are `UnprovenConjecture` placeholders.
-  - No HTML escaping in `Report.Html` (consumers sanitize).
-  - No SVG attribute-value escaping in `Plot.Svg` (same).
-  - No CDF / p-value tables for `Tests` (returns t-statistic only).
-  - No sampling / simulation / Bayesian / GLM / time-series.
-  - Numerical precision is whatever Float (IEEE 754 binary64) gives;
-    no claim about catastrophic cancellation freedom.
 
 ## Roadmap
 
-Near term:
-  - Replace placeholder claims with real propositions
-  - Add `decide` / `native_decide` proofs where applicable
-  - HTML/SVG escaping pass + claim about no script survival
-
-Medium term:
-  - Student's t CDF / p-value table
-  - Robust statistics (MAD, trimmed means)
-  - Weighted statistics
-
-Long term:
-  - Multivariate regression, GLMs
-  - Bayesian primitives (priors, likelihoods, MAP)
-  - More chart types (line, box, violin, heatmap)
-
-## License
-
-TBD. The original code was extracted from l3m; this library inherits
-the same license once l3m's is finalized.
+- Add escaping for HTML/SVG output and then prove the relevant string
+  invariants.
+- Add stronger finite/no-NaN hypotheses for Float-heavy statistical theorems
+  before stating universal properties.
+- Expand conformance fixtures against R, numpy, and SQL engines without
+  treating those fixtures as kernel facts.

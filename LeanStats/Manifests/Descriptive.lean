@@ -9,7 +9,7 @@ Two layers of claims:
 
   - Empty inputs don't crash — they return 0.
   - Single-element inputs return the element itself for mean/median.
-  - Variance and stdDev are never negative.
+  - Degenerate inputs return documented defaults.
   - `summary` faithfully records the array size.
   - Quantile at 0 and 1 return min and max of the data.
 
@@ -36,40 +36,33 @@ open LeanStats
 -- § User-facing claims: what a consumer/agent can trust
 -- ════════════════════════════════════════════════════════════
 
-/-- Empty array: mean returns 0 (no crash, no panic). -/
-theorem mean_empty_test : LeanStats.Manifests.floatBitsEq (mean #[]) 0 = true := by native_decide
-
-TestedConjecture mean_empty : mean #[] = 0
+/-- Empty array: mean returns bit-exact 0 (no crash, no panic). -/
+UnitTest mean_empty :
+  LeanStats.Manifests.floatBitsEq (mean #[]) 0 = true
 
 /-- Single-element array: mean is the element. -/
-theorem mean_singleton_test : LeanStats.Manifests.floatBitsEq (mean #[3.0]) 3.0 = true := by native_decide
-
-TestedConjecture mean_singleton : mean #[3.0] = 3.0
+UnitTest mean_singleton :
+  LeanStats.Manifests.floatBitsEq (mean #[3.0]) 3.0 = true
 
 /-- Empty array: variance returns 0. -/
-theorem variance_empty_test : LeanStats.Manifests.floatBitsEq (variance #[]) 0 = true := by native_decide
-
-TestedConjecture variance_empty : variance #[] = 0
+UnitTest variance_empty :
+  LeanStats.Manifests.floatBitsEq (variance #[]) 0 = true
 
 /-- Single-element array: variance is 0 (no spread). -/
-theorem variance_singleton_test : LeanStats.Manifests.floatBitsEq (variance #[5.0]) 0 = true := by native_decide
-
-TestedConjecture variance_singleton : variance #[5.0] = 0
+UnitTest variance_singleton :
+  LeanStats.Manifests.floatBitsEq (variance #[5.0]) 0 = true
 
 /-- Empty array: stdDev returns 0. -/
-theorem stddev_empty_test : LeanStats.Manifests.floatBitsEq (stdDev #[]) 0 = true := by native_decide
-
-TestedConjecture stddev_empty : stdDev #[] = 0
+UnitTest stddev_empty :
+  LeanStats.Manifests.floatBitsEq (stdDev #[]) 0 = true
 
 /-- Empty array: median returns 0. -/
-theorem median_empty_test : LeanStats.Manifests.floatBitsEq (median #[]) 0 = true := by native_decide
-
-TestedConjecture median_empty : median #[] = 0
+UnitTest median_empty :
+  LeanStats.Manifests.floatBitsEq (median #[]) 0 = true
 
 /-- Single-element array: median is the element. -/
-theorem median_singleton_test : LeanStats.Manifests.floatBitsEq (median #[7.0]) 7.0 = true := by native_decide
-
-TestedConjecture median_singleton : median #[7.0] = 7.0
+UnitTest median_singleton :
+  LeanStats.Manifests.floatBitsEq (median #[7.0]) 7.0 = true
 
 /-- `summary` records the correct array size. -/
 theorem summary_n_correct_proof : (summary #[1.0, 2.0, 3.0]).n = 3 := by native_decide
@@ -77,61 +70,44 @@ theorem summary_n_correct_proof : (summary #[1.0, 2.0, 3.0]).n = 3 := by native_
 ProvenTheorem summary_n_correct : (summary #[1.0, 2.0, 3.0]).n = 3
 
 /-- Empty array: quantile returns 0. -/
-theorem quantile_empty_test : LeanStats.Manifests.floatBitsEq (quantile #[] 0.5) 0 = true := by native_decide
-
-TestedConjecture quantile_empty : quantile #[] 0.5 = 0
+UnitTest quantile_empty :
+  LeanStats.Manifests.floatBitsEq (quantile #[] 0.5) 0 = true
 
 -- ════════════════════════════════════════════════════════════
 -- § Internal claims: implementation correctness
 -- ════════════════════════════════════════════════════════════
 
 /-- Mean of a two-element array is their average. -/
-theorem mean_two_test : LeanStats.Manifests.floatBitsEq (mean #[2.0, 4.0]) 3.0 = true := by native_decide
-
-TestedConjecture mean_two : mean #[2.0, 4.0] = 3.0
+UnitTest mean_two :
+  LeanStats.Manifests.floatBitsEq (mean #[2.0, 4.0]) 3.0 = true
 
 /-- Variance of a constant array is 0 (no spread). -/
-theorem variance_constant_test : LeanStats.Manifests.floatBitsEq (variance #[3.0, 3.0, 3.0]) 0 = true := by native_decide
-
-TestedConjecture variance_constant : variance #[3.0, 3.0, 3.0] = 0
+UnitTest variance_constant :
+  LeanStats.Manifests.floatBitsEq (variance #[3.0, 3.0, 3.0]) 0 = true
 
 /-- Quantile at 0 returns the minimum of the sorted array. -/
-theorem quantile_zero_test : LeanStats.Manifests.floatBitsEq (quantile #[5.0, 1.0, 3.0] 0) 1.0 = true := by native_decide
-
-TestedConjecture quantile_zero : quantile #[5.0, 1.0, 3.0] 0 = 1.0
+UnitTest quantile_zero :
+  LeanStats.Manifests.floatBitsEq (quantile #[5.0, 1.0, 3.0] 0) 1.0 = true
 
 /-- Quantile at 1 returns the maximum of the sorted array. -/
-theorem quantile_one_test : LeanStats.Manifests.floatBitsEq (quantile #[5.0, 1.0, 3.0] 1) 5.0 = true := by native_decide
-
-TestedConjecture quantile_one : quantile #[5.0, 1.0, 3.0] 1 = 5.0
+UnitTest quantile_one :
+  LeanStats.Manifests.floatBitsEq (quantile #[5.0, 1.0, 3.0] 1) 5.0 = true
 
 /-- Median of a 3-element array is the middle element after sorting. -/
-theorem median_three_test : LeanStats.Manifests.floatBitsEq (median #[3.0, 1.0, 2.0]) 2.0 = true := by native_decide
-
-TestedConjecture median_three : median #[3.0, 1.0, 2.0] = 2.0
+UnitTest median_three :
+  LeanStats.Manifests.floatBitsEq (median #[3.0, 1.0, 2.0]) 2.0 = true
 
 /-- Summary min is the smallest element. -/
-theorem summary_min_test : LeanStats.Manifests.floatBitsEq ((summary #[3.0, 1.0, 2.0]).min) 1.0 = true := by native_decide
-
-TestedConjecture summary_min : (summary #[3.0, 1.0, 2.0]).min = 1.0
+UnitTest summary_min :
+  LeanStats.Manifests.floatBitsEq ((summary #[3.0, 1.0, 2.0]).min) 1.0 = true
 
 /-- Summary max is the largest element. -/
-theorem summary_max_test : LeanStats.Manifests.floatBitsEq ((summary #[3.0, 1.0, 2.0]).max) 3.0 = true := by native_decide
+UnitTest summary_max :
+  LeanStats.Manifests.floatBitsEq ((summary #[3.0, 1.0, 2.0]).max) 3.0 = true
 
-TestedConjecture summary_max : (summary #[3.0, 1.0, 2.0]).max = 3.0
-
--- ════════════════════════════════════════════════════════════
--- § Universally quantified claims (cannot native_decide over Float)
--- ════════════════════════════════════════════════════════════
-
-/-- Variance is non-negative for all inputs. Cannot prove over
-    arbitrary Float; stated as structural property of the implementation. -/
-UnprovenConjecture variance_nonneg :
-  ∀ (xs : Array Float), variance xs ≥ 0
-
-/-- StdDev is non-negative for all inputs. -/
-UnprovenConjecture stddev_nonneg :
-  ∀ (xs : Array Float), stdDev xs ≥ 0
+-- We intentionally make no universal non-negativity claim over arbitrary
+-- `Float`; NaN/Inf and IEEE ordering need explicit hypotheses before such a
+-- theorem would be faithful.
 
 /-- Summary n equals input size for all inputs. -/
 theorem summary_n_general_proof :

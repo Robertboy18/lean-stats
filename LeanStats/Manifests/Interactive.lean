@@ -135,16 +135,9 @@ theorem qq_dataid_count_proof :
 ProvenTheorem qq_dataid_count :
   qqDataIdCount testXs testYs = some 3
 
--- ════════════════════════════════════════════════════════════
--- § Known gaps
--- ════════════════════════════════════════════════════════════
-
-/-- KNOWN GAP: data-tooltip values are not HTML-escaped. Adversarial
-    float-to-string output could theoretically inject attributes. -/
-Sketch tooltip_escaping_gap
-
-/-- KNOWN GAP: lasso point-in-polygon correctness is not formally verified.
-    The ray-casting algorithm is standard but we don't prove it in Lean. -/
-Sketch lasso_pip_unverified
+-- Known gaps, not manifest claims:
+-- * `data-tooltip` values are not HTML-escaped.
+-- * Lasso point-in-polygon behavior is JavaScript/browser behavior and is not
+--   formally verified here.
 
 end LeanStats.Manifests.Interactive

@@ -129,11 +129,8 @@ ProvenTheorem col_floats_len :
   (t1.colFloats "x").size = 3
 
 /-- colFloats extracts correct values. -/
-theorem col_floats_vals_test :
-  LeanStats.Manifests.floatArrayBitsEq (t1.colFloats "x") #[1.0, 2.0, 3.0] = true := by native_decide
-
-TestedConjecture col_floats_vals :
-  t1.colFloats "x" = #[1.0, 2.0, 3.0]
+UnitTest col_floats_vals :
+  LeanStats.Manifests.floatArrayBitsEq (t1.colFloats "x") #[1.0, 2.0, 3.0] = true
 
 -- ════════════════════════════════════════════════════════════
 -- § Pivot claims
@@ -158,17 +155,11 @@ ProvenTheorem pivot_longer_cols :
 -- ════════════════════════════════════════════════════════════
 
 /-- Table.colMean computes correct mean. -/
-theorem col_mean_test :
-  LeanStats.Manifests.floatBitsEq (t1.colMean "x") 2.0 = true := by native_decide
-
-TestedConjecture col_mean :
-  t1.colMean "x" = 2.0
+UnitTest col_mean :
+  LeanStats.Manifests.floatBitsEq (t1.colMean "x") 2.0 = true
 
 /-- Table.corr on perfectly correlated columns = 1. -/
-theorem col_corr_test :
-  LeanStats.Manifests.floatBitsEq (t1.corr "x" "y") 1.0 = true := by native_decide
-
-TestedConjecture col_corr :
-  t1.corr "x" "y" = 1.0
+UnitTest col_corr :
+  LeanStats.Manifests.floatBitsEq (t1.corr "x" "y") 1.0 = true
 
 end LeanTab.Manifest

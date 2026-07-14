@@ -33,20 +33,22 @@ set_option autoImplicit false
 namespace LeanTab.Sql
 
 /-- Tokenize an expression string into words, respecting quoted strings. -/
-private partial def tokenize (s : String) : List String :=
+private def tokenize (s : String) : List String :=
   let s := s.trimAscii.toString
-  go s.toList []
+  let chars := s.toList
+  go (chars.length + 1) chars []
 where
-  go : List Char → List String → List String
-  | [], acc => acc.reverse
-  | '\'' :: rest, acc =>
+  go : Nat → List Char → List String → List String
+  | 0, _, acc => acc.reverse
+  | _ + 1, [], acc => acc.reverse
+  | fuel + 1, '\'' :: rest, acc =>
     -- Quoted string: collect until closing quote
     let (inside, after) := collectUntil rest '\''
-    go after (("'" ++ String.mk inside ++ "'") :: acc)
-  | ' ' :: rest, acc => go (rest.dropWhile (· == ' ')) acc
-  | c :: rest, acc =>
+    go fuel after (("'" ++ String.ofList inside ++ "'") :: acc)
+  | fuel + 1, ' ' :: rest, acc => go fuel (rest.dropWhile (· == ' ')) acc
+  | fuel + 1, c :: rest, acc =>
     if c ∈ ['(', ')', ','] then
-      go rest (String.mk [c] :: acc)
+      go fuel rest (String.ofList [c] :: acc)
     else
       -- Collect word (alphanumeric, dots, underscores, or operator chars)
       let isOp := c ∈ ['<', '>', '=', '!']
@@ -54,7 +56,7 @@ where
         then collectWhile (c :: rest) (· ∈ ['<', '>', '=', '!'])
         else collectWhile (c :: rest) fun ch =>
           ch != ' ' && ch != '(' && ch != ')' && ch != ',' && ch != '\''
-      go after (String.mk word :: acc)
+      go fuel after (String.ofList word :: acc)
   collectUntil : List Char → Char → List Char × List Char
   | [], _ => ([], [])
   | c :: rest, delim =>
@@ -118,46 +120,56 @@ private def parseOp (tok : String) : Option (Expr → Expr → Expr) :=
   | _ => none
 
 /-- Parse an expression string into an Expr. Returns none on failure. -/
-partial def parseExpr (s : String) : Option Expr :=
+def parseExpr (s : String) : Option Expr :=
   let tokens := tokenize s
-  match parseOrExpr tokens with
+  match parseOrExpr (tokens.length + 4) tokens with
   | some (e, []) => some e
   | some (e, _) => some e  -- trailing tokens OK (lenient)
   | none => none
 where
-  parseOrExpr (toks : List String) : Option (Expr × List String) := do
-    let (left, rest) ← parseAndExpr toks
-    foldOr left rest
-  foldOr (acc : Expr) (toks : List String) : Option (Expr × List String) :=
+  parseOrExpr : Nat → List String → Option (Expr × List String)
+  | 0, _ => none
+  | fuel + 1, toks => do
+    let (left, rest) ← parseAndExpr fuel toks
+    foldOr fuel left rest
+  foldOr : Nat → Expr → List String → Option (Expr × List String)
+  | 0, acc, toks => some (acc, toks)
+  | fuel + 1, acc, toks =>
     match toks with
     | t :: rest =>
       if t.toUpper == "OR" then do
-        let (right, rest') ← parseAndExpr rest
-        foldOr (.or acc right) rest'
+        let (right, rest') ← parseAndExpr fuel rest
+        foldOr fuel (.or acc right) rest'
       else some (acc, toks)
     | [] => some (acc, [])
-  parseAndExpr (toks : List String) : Option (Expr × List String) := do
-    let (left, rest) ← parseAtom toks
-    foldAnd left rest
-  foldAnd (acc : Expr) (toks : List String) : Option (Expr × List String) :=
+  parseAndExpr : Nat → List String → Option (Expr × List String)
+  | 0, _ => none
+  | fuel + 1, toks => do
+    let (left, rest) ← parseAtom fuel toks
+    foldAnd fuel left rest
+  foldAnd : Nat → Expr → List String → Option (Expr × List String)
+  | 0, acc, toks => some (acc, toks)
+  | fuel + 1, acc, toks =>
     match toks with
     | t :: rest =>
       if t.toUpper == "AND" then do
-        let (right, rest') ← parseAtom rest
-        foldAnd (.and acc right) rest'
+        let (right, rest') ← parseAtom fuel rest
+        foldAnd fuel (.and acc right) rest'
       else some (acc, toks)
     | [] => some (acc, [])
-  parseAtom (toks : List String) : Option (Expr × List String) :=
+  parseAtom : Nat → List String → Option (Expr × List String)
+  | 0, _ => none
+  | fuel + 1, toks =>
     match toks with
     | [] => none
     | "(" :: rest => do
-      let (e, rest') ← parseOrExpr rest
+      let (e, rest') ← parseOrExpr fuel rest
       match rest' with
       | ")" :: rest'' => some (e, rest'')
       | _ => some (e, rest')  -- lenient: missing close paren
     | t :: rest =>
       if t.toUpper == "NOT" then do
-        let (e, rest') ← parseAtom rest
+        let (e, rest') ← parseAtom fuel rest
         some (.not e, rest')
       else
         let lhs := parseTerm t
